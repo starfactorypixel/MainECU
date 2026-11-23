@@ -57,19 +57,19 @@ namespace ScriptLogic
 			{
 				auto obj = (const CanSendRegVal11_t *) bytes;
 				
-				uint8_t data[8] = {0x00};
-				uint8_t data_offset = 0;
+				uint8_t data[8] = {};
+				uint8_t idx = 0;
 				
-				data[data_offset++] = obj->fid;
+				data[idx++] = obj->fid;
 				
-				if(obj->reg1 != 0x00)
-					data_offset += write_i32_fast(&data[data_offset], registers.RegisterGet(obj->reg1), obj->type);
+				if(obj->reg1 != DrakeScriptRegisters::REG_DUMMY)
+					idx += write_i32_fast(&data[idx], registers.RegisterGet(obj->reg1), obj->type);
 				
-				if(obj->reg2 != 0x00)
-					data_offset += write_i32_fast(&data[data_offset], registers.RegisterGet(obj->reg2), obj->type);
+				if(obj->reg2 != DrakeScriptRegisters::REG_DUMMY)
+					idx += write_i32_fast(&data[idx], registers.RegisterGet(obj->reg2), obj->type);
 				
-				if(obj->reg3 != 0x00)
-					data_offset += write_i32_fast(&data[data_offset], registers.RegisterGet(obj->reg3), obj->type);
+				if(obj->reg3 != DrakeScriptRegisters::REG_DUMMY)
+					idx += write_i32_fast(&data[idx], registers.RegisterGet(obj->reg3), obj->type);
 				
 				L2ManagerObj.Send(obj->can_id, data, obj->length);
 				
@@ -84,8 +84,15 @@ namespace ScriptLogic
 				StateDB::db_t state = {};
 				if(DB.Get(obj->db_id, state) == true)
 				{
-					registers.Register(obj->reg1) = read_i32_fast(&state.data[obj->offset], obj->type);
-					registers.Register(obj->reg2) = millis() - state.time;
+					if(obj->offset + get_type_size(obj->type) <= state.length)
+					{
+						registers.Register(obj->reg1) = read_i32_fast(&state.data[obj->offset], obj->type);
+						registers.Register(obj->reg2) = millis() - state.time;
+					}
+					else
+					{
+						registers.Register(obj->reg2) = -2;
+					}
 				}
 				else
 				{

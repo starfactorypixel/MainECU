@@ -107,23 +107,24 @@ class L3DriverBLE : public L3Driver
 
 		void _BuildAdvData()
 		{
-			const auto &cfg = Config::Obj().security;	// Ссылка, не копия (в копию попадал бы ключ)
+			const auto &sn = About::sn;
+			const auto &cfg = Config::Obj().security;
 
 			uint8_t *p = _adv;
 			*p++ = 2; *p++ = 0x01; *p++ = 0x06;							// Flags: LE General Discoverable, без BR/EDR
-			*p++ = 1 + 2 + 2 + sizeof(cfg.sn); *p++ = 0xFF;				// Manufacturer Specific Data
+			*p++ = 1 + 2 + 2 + sizeof(sn); *p++ = 0xFF;					// Manufacturer Specific Data
 			*p++ = COMPANY_ID & 0xFF; *p++ = COMPANY_ID >> 8;
-			*p++ = L3C::PACKET_HEAD_0; *p++ = L3C::PACKET_HEAD_1;			// Метка протокола: та же, что в начале кадра
-			memcpy(p, cfg.sn, sizeof(cfg.sn)); p += sizeof(cfg.sn);
+			*p++ = L3C::PACKET_HEAD_0; *p++ = L3C::PACKET_HEAD_1;		// Метка протокола: та же, что в начале кадра
+			memcpy(p, sn, sizeof(sn)); p += sizeof(sn);
 			_adv_len = p - _adv;
 
 			uint8_t len = (uint8_t)strnlen((const char *)cfg.name, sizeof(cfg.name));
-			uint8_t type = 0x09;											// Complete Local Name
+			uint8_t type = 0x09;										// Complete Local Name
 			if(len > ADV_NAME_MAX)
 			{
 				len = ADV_NAME_MAX;
 				while(len > 0 && (cfg.name[len] & 0xC0) == 0x80) --len;	// Не резать символ UTF-8
-				type = 0x08;												// Shortened Local Name
+				type = 0x08;											// Shortened Local Name
 			}
 			_rsp[0] = len + 1; _rsp[1] = type;
 			memcpy(&_rsp[2], cfg.name, len);

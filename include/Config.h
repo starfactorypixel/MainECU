@@ -4,7 +4,6 @@
 #include "bootloader_random.h"
 #include <EEPROM.h>
 #include "ConfigData.h"
-#include <CUtils_Crypto.h>
 
 namespace Config
 {
@@ -14,7 +13,7 @@ namespace Config
 
 	struct config_t
 	{
-		uint8_t version = 5;
+		uint8_t version = 6;
 		config_body_t data = {};
 	} config_obj;
 	
@@ -64,8 +63,7 @@ namespace Config
 		auto &security = Obj().security;
 		
 		// Генерируем серийный номер
-		auto &sn = security.sn;
-		GetSerialNumber64(sn);
+		const auto &sn = About::sn;
 		Logger.PrintTopic("Crypto").Print("SN: ").Print(sn, sizeof(sn), LOG_OUT_TYPE_HEX).PrintNewLine();
 
 		// Генерируем имя по умолчанию
